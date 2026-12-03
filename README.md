@@ -6,7 +6,14 @@ Sistema acadêmico para gestão de resíduos e coleta seletiva. O projeto reúne
 
 Para executar o sistema, é necessário ter o Docker Desktop instalado e aberto. Não é necessário instalar o .NET SDK nem o SQL Server na máquina: o Docker Compose inicia os serviços, aguarda o banco ficar disponível e a API aplica as migrations automaticamente.
 
-Na pasta do projeto, execute:
+Clone o repositório e entre na pasta do projeto:
+
+```bash
+git clone https://github.com/brunayokomizo/EcoCycle.git
+cd EcoCycle
+```
+
+Inicie os serviços:
 
 ```bash
 docker compose up --build -d
