@@ -1,0 +1,222 @@
+{
+  "info": {
+    "_postman_id": "bd6e8ac8-5327-4aeb-ae6b-ec0c1e000002",
+    "name": "EcoCycle API",
+    "description": "Requisições de exemplo para a API acadêmica de gestão de resíduos. Execute Autenticação > Emitir token antes dos endpoints protegidos.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080" },
+    { "key": "token", "value": "" },
+    { "key": "orderId", "value": "1" }
+  ],
+  "item": [
+    {
+      "name": "Autenticação",
+      "item": [
+        {
+          "name": "Emitir token",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{username}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/auth/token"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Retorna HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "if (pm.response.code === 200) { pm.environment.set('token', pm.response.json().accessToken); }"
+                ]
+              }
+            }
+          ],
+          "auth": { "type": "noauth" }
+        },
+        {
+          "name": "Token de logística",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{logisticsUsername}}\",\n  \"password\": \"{{logisticsPassword}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/auth/token"
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": ["if (pm.response.code === 200) { pm.environment.set('logisticsToken', pm.response.json().accessToken); }"]
+            }
+          }],
+          "auth": { "type": "noauth" }
+        },
+        {
+          "name": "Token de administrador",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{adminUsername}}\",\n  \"password\": \"{{adminPassword}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/auth/token"
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": ["if (pm.response.code === 200) { pm.environment.set('adminToken', pm.response.json().accessToken); }"]
+            }
+          }],
+          "auth": { "type": "noauth" }
+        }
+      ]
+    },
+    {
+      "name": "Pontos de coleta",
+      "item": [
+        {
+          "name": "Listar pontos (paginado)",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/pontos-coleta?page=1&pageSize=20" }
+        },
+        {
+          "name": "Cadastrar ponto (admin)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Bloco C\",\n  \"localizacao\": \"Campus - Bloco C\",\n  \"capacidadeMaximaKg\": 300\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/pontos-coleta"
+          },
+          "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }] }
+        }
+      ]
+    },
+    {
+      "name": "Tipos de resíduo",
+      "item": [
+        {
+          "name": "Listar tipos (paginado)",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/tipos-residuo?page=1&pageSize=20" }
+        },
+        {
+          "name": "Cadastrar tipo (admin)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Vidro\",\n  \"fatorCarbonoEvitadoKg\": 0,\n  \"classificacao\": \"Reciclavel\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/tipos-residuo"
+          },
+          "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }] }
+        }
+      ]
+    },
+    {
+      "name": "Registros de descarte",
+      "item": [
+        {
+          "name": "Listar registros (paginado)",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/registros-descarte?page=1&pageSize=20" }
+        },
+        {
+          "name": "Registrar descarte",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pontoColetaId\": 1,\n  \"tipoResiduoId\": 2,\n  \"setor\": \"Produção\",\n  \"pesoKg\": 400\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/registros-descarte"
+          }
+        },
+        {
+            "name": "Registrar e-waste perigoso",
+            "request": {
+              "method": "POST",
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": {
+                "mode": "raw",
+                "raw": "{\n  \"pontoColetaId\": 1,\n  \"tipoResiduoId\": 4,\n  \"setor\": \"TI\",\n  \"pesoKg\": 2.5\n}",
+                "options": { "raw": { "language": "json" } }
+              },
+              "url": "{{baseUrl}}/api/registros-descarte"
+            }
+        },
+        {
+          "name": "Auditoria de resíduos perigosos",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/auditoria/residuos-perigosos?page=1&pageSize=20" },
+          "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{logisticsToken}}", "type": "string" }] }
+        }
+      ]
+    },
+    {
+      "name": "Ordens de coleta",
+      "item": [
+        {
+          "name": "Listar ordens (paginado)",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/ordens-coleta?page=1&pageSize=20&status=PENDENTE" },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "const order = (pm.response.json().items || []).find(item => item.status === 'PENDENTE');",
+                "if (order) { pm.environment.set('orderId', order.id); }"
+              ]
+            }
+          }],
+          "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{logisticsToken}}", "type": "string" }] }
+        },
+        {
+          "name": "Concluir ordem",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"status\": \"CONCLUIDO\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/api/ordens-coleta/{{orderId}}/status"
+          },
+          "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{logisticsToken}}", "type": "string" }] }
+        }
+      ]
+    },
+    {
+      "name": "Indicadores",
+      "item": [
+        {
+          "name": "Resumo de sustentabilidade",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/indicadores/sustentabilidade?page=1&pageSize=20" }
+        },
+        {
+          "name": "Saúde",
+          "request": { "method": "GET", "url": "{{baseUrl}}/health" },
+          "auth": { "type": "noauth" }
+        }
+      ]
+    }
+  ]
+}

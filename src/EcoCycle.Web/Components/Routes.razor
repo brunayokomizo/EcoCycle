@@ -1,0 +1,13 @@
+<Router AppAssembly="typeof(Program).Assembly">
+    <Found Context="routeData">
+        <RouteView RouteData="routeData" DefaultLayout="typeof(MainLayout)" />
+        <FocusOnNavigate RouteData="routeData" Selector="h1" />
+    </Found>
+    <NotFound>
+        <PageTitle>Página não encontrada | EcoCycle</PageTitle>
+        <main class="shell">
+            <h1>Página não encontrada</h1>
+            <a href="/">Voltar ao painel</a>
+        </main>
+    </NotFound>
+</Router>

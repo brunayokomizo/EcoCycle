@@ -1,0 +1,280 @@
+@page "/"
+@inject EcoCycleDashboardViewModel ViewModel
+
+<PageTitle>EcoCycle | Gestão sustentável</PageTitle>
+
+@if (!ViewModel.IsAuthenticated)
+{
+    <main class="login-layout">
+        <section class="login-story">
+            <div class="eyebrow"><span class="live-dot"></span> SUSTENTABILIDADE EM MOVIMENTO</div>
+            <h1>Pequenas ações.<br /><span>Impacto real.</span></h1>
+            <p>Uma operação mais consciente começa com visibilidade. Acompanhe seus resíduos, organize as coletas e transforme dados em impacto ambiental.</p>
+            <div class="login-stat"><strong>ESG</strong><span>Um ciclo melhor para todos.</span></div>
+        </section>
+        <section class="login-card">
+            <div class="section-kicker">BOAS-VINDAS AO ECOSSISTEMA</div>
+            <h2>Entre na sua conta</h2>
+            <p class="muted">Use uma conta local de demonstração para acessar o painel.</p>
+            <form @onsubmit="LoginAsync" @onsubmit:preventDefault>
+                <label for="username">Usuário</label>
+                <input id="username" autocomplete="username" @bind="ViewModel.Username" placeholder="Ex.: operador" required />
+                <label for="password">Senha</label>
+                <input id="password" type="password" autocomplete="current-password" @bind="ViewModel.Password" placeholder="Sua senha" required />
+                <button class="button button-primary button-wide" type="submit" disabled="@ViewModel.IsBusy">
+                    @(ViewModel.IsBusy ? "Entrando..." : "Acessar painel")
+                    <span aria-hidden="true">→</span>
+                </button>
+            </form>
+            <div class="demo-hint">
+                <strong>Contas de demonstração</strong>
+                <span>operador / operador-local</span>
+                <span>logistica / logistica-local</span>
+                <span>admin / admin-local</span>
+            </div>
+            @if (ViewModel.Message is not null)
+            {
+                <p class="notice @(ViewModel.MessageIsError ? "notice-error" : "notice-success")" role="status">@ViewModel.Message</p>
+            }
+        </section>
+    </main>
+}
+else
+{
+    <main class="dashboard">
+        <aside class="sidebar">
+            <div class="sidebar-label">MENU PRINCIPAL</div>
+            <button class="nav-link @(ViewModel.ActiveSection == "overview" ? "nav-active" : "")" @onclick='() => SelectSection("overview")'>
+                <span class="nav-icon">◫</span> Visão geral
+            </button>
+            <button class="nav-link @(ViewModel.ActiveSection == "points" ? "nav-active" : "")" @onclick='() => SelectSection("points")'>
+                <span class="nav-icon">⌖</span> Pontos de coleta
+            </button>
+            <button class="nav-link @(ViewModel.ActiveSection == "disposals" ? "nav-active" : "")" @onclick='() => SelectSection("disposals")'>
+                <span class="nav-icon">↗</span> Descartes
+            </button>
+            @if (ViewModel.CanManageOrders)
+            {
+                <button class="nav-link @(ViewModel.ActiveSection == "orders" ? "nav-active" : "")" @onclick='() => SelectSection("orders")'>
+                    <span class="nav-icon">↻</span> Coletas
+                </button>
+                <button class="nav-link @(ViewModel.ActiveSection == "audit" ? "nav-active" : "")" @onclick='() => SelectSection("audit")'>
+                    <span class="nav-icon">▤</span> Auditoria
+                </button>
+            }
+            @if (ViewModel.CanManageCatalog)
+            {
+                <button class="nav-link @(ViewModel.ActiveSection == "catalog" ? "nav-active" : "")" @onclick='() => SelectSection("catalog")'>
+                    <span class="nav-icon">＋</span> Cadastros
+                </button>
+            }
+            <div class="sidebar-bottom">
+                <div class="profile-chip"><span class="profile-avatar">@(ViewModel.Role?.Substring(0, 1))</span><span><strong>@ViewModel.Role</strong><small>Sessão autenticada</small></span></div>
+                <button class="nav-link logout-link" @onclick="LogoutAsync"><span class="nav-icon">↪</span> Sair</button>
+            </div>
+        </aside>
+
+        <section class="workspace">
+            <div class="page-heading">
+                <div>
+                    <div class="eyebrow">PAINEL DE SUSTENTABILIDADE</div>
+                    <h1>@SectionTitle</h1>
+                    <p class="muted">Acompanhe a operação e o impacto ambiental em um só lugar.</p>
+                </div>
+                <button class="button button-light" @onclick="RefreshAsync" disabled="@ViewModel.IsBusy">
+                    <span aria-hidden="true">⟳</span> Atualizar
+                </button>
+            </div>
+
+            @if (ViewModel.Message is not null)
+            {
+                <div class="notice @(ViewModel.MessageIsError ? "notice-error" : "notice-success")" role="status">@ViewModel.Message</div>
+            }
+
+            @if (ViewModel.ActiveSection == "overview")
+            {
+                <div class="metric-grid">
+                    <article class="metric-card"><div class="metric-icon green-icon">♻</div><span class="metric-label">Resíduos destinados</span><strong>@(ViewModel.Sustainability?.PesoTotalDesviadoAterroKg.ToString("N1") ?? "0,0") <small>kg</small></strong><span class="metric-foot">registrados nos descartes</span></article>
+                    <article class="metric-card"><div class="metric-icon blue-icon">↗</div><span class="metric-label">Carbono evitado</span><strong>@(ViewModel.Sustainability?.CarbonoEvitadoKg.ToString("N1") ?? "0,0") <small>kg</small></strong><span class="metric-foot">estimativa baseada nos fatores cadastrados</span></article>
+                    <article class="metric-card"><div class="metric-icon amber-icon">▤</div><span class="metric-label">Registros realizados</span><strong>@(ViewModel.Sustainability?.TotalDescartes ?? 0)</strong><span class="metric-foot">descartes rastreáveis</span></article>
+                    <article class="metric-card"><div class="metric-icon violet-icon">⌖</div><span class="metric-label">Pontos de coleta</span><strong>@ViewModel.Points.Count</strong><span class="metric-foot">locais cadastrados</span></article>
+                </div>
+
+                <div class="content-grid">
+                    <section class="panel panel-wide">
+                        <div class="panel-heading"><div><div class="section-kicker">OPERAÇÃO</div><h2>Ocupação dos pontos</h2></div><button class="text-button" @onclick='() => SelectSection("points")'>Ver pontos →</button></div>
+                        @foreach (var point in ViewModel.Points)
+                        {
+                            var level = Math.Clamp(point.PercentualOcupado, 0, 100);
+                            <div class="point-row">
+                                <div class="point-row-heading"><strong>@point.Nome</strong><span>@point.VolumeAcumuladoKg.ToString("N1") / @point.CapacidadeMaximaKg.ToString("N0") kg</span></div>
+                                <div class="progress-track"><div class="progress-fill @(level >= 80 ? "progress-warning" : "")" style="width: @($"{level.ToString(CultureInfo.InvariantCulture)}%")"></div></div>
+                                <div class="point-row-foot"><span>@point.Localizacao</span><strong class="@(level >= 80 ? "warning-text" : "green-text")">@level.ToString("N0")%</strong></div>
+                            </div>
+                        }
+                    </section>
+                    <section class="panel">
+                        <div class="panel-heading"><div><div class="section-kicker">IMPACTO ESG</div><h2>Por material</h2></div></div>
+                        @if (ViewModel.Sustainability is { } impact)
+                        {
+                            @foreach (var material in impact.PorTipo.Items)
+                            {
+                                <div class="material-row"><span class="material-dot"></span><div class="material-info"><strong>@material.TipoResiduo</strong><small>@material.PesoTotalKg.ToString("N1") kg descartados</small></div><strong class="green-text">+@material.CarbonoEvitadoKg.ToString("N1") kg CO₂</strong></div>
+                            }
+                            @if (impact.PorTipo.Items.Count == 0)
+                            {
+                                <p class="empty-state">Os indicadores aparecerão após os primeiros descartes.</p>
+                            }
+                        }
+                    </section>
+                </div>
+            }
+            else if (ViewModel.ActiveSection == "points")
+            {
+                <section class="panel">
+                    <div class="panel-heading"><div><div class="section-kicker">LOCAIS CADASTRADOS</div><h2>Pontos de coleta</h2></div></div>
+                    <div class="table-wrap"><table><thead><tr><th>PONTO</th><th>LOCALIZAÇÃO</th><th>VOLUME</th><th>OCUPAÇÃO</th><th>STATUS</th></tr></thead><tbody>
+                        @foreach (var point in ViewModel.Points)
+                        {
+                            <tr><td><strong>@point.Nome</strong></td><td>@point.Localizacao</td><td>@point.VolumeAcumuladoKg.ToString("N1") / @point.CapacidadeMaximaKg.ToString("N0") kg</td><td><span class="badge @(point.PercentualOcupado >= 80 ? "badge-warning" : "badge-green")">@point.PercentualOcupado.ToString("N0")%</span></td><td><span class="badge badge-green">@(point.Ativo ? "Ativo" : "Inativo")</span></td></tr>
+                        }
+                    </tbody></table></div>
+                </section>
+            }
+            else if (ViewModel.ActiveSection == "disposals")
+            {
+                @if (ViewModel.CanRegisterDisposals)
+                {
+                    <section class="panel form-panel">
+                        <div class="panel-heading"><div><div class="section-kicker">NOVO REGISTRO</div><h2>Registrar descarte</h2></div></div>
+                        <form @onsubmit="RegisterDisposalAsync" @onsubmit:preventDefault>
+                            <div class="form-grid">
+                                <label>Ponto de coleta<select @bind="ViewModel.SelectedPointId" required><option value="0" disabled>Selecione um ponto</option>@foreach (var point in ViewModel.Points){<option value="@point.Id">@point.Nome</option>}</select></label>
+                                <label>Tipo de resíduo<select @bind="ViewModel.SelectedWasteTypeId" required><option value="0" disabled>Selecione o resíduo</option>@foreach (var type in ViewModel.WasteTypes){<option value="@type.Id">@type.Nome (@type.Classificacao)</option>}</select></label>
+                                <label>Setor<input @bind="ViewModel.Sector" maxlength="120" placeholder="Ex.: Produção" required /></label>
+                                <label>Peso (kg)<input type="number" step="0.01" min="0.01" @bind="ViewModel.DisposalWeightKg" required /></label>
+                            </div>
+                            <button class="button button-primary" type="submit" disabled="@ViewModel.IsBusy">Registrar descarte <span aria-hidden="true">→</span></button>
+                        </form>
+                    </section>
+                }
+                <section class="panel">
+                    <div class="panel-heading"><div><div class="section-kicker">HISTÓRICO</div><h2>Descartes recentes</h2></div></div>
+                    <div class="table-wrap"><table><thead><tr><th>DATA</th><th>PONTO</th><th>MATERIAL</th><th>SETOR</th><th>PESO</th><th>CO₂ EVITADO</th></tr></thead><tbody>
+                        @foreach (var disposal in ViewModel.Disposals)
+                        {
+                            <tr><td>@disposal.DataUtc.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td><td>@disposal.PontoColeta</td><td><strong>@disposal.TipoResiduo</strong></td><td>@disposal.Setor</td><td>@disposal.PesoKg.ToString("N2") kg</td><td class="green-text">@disposal.CarbonoEvitadoKg.ToString("N2") kg</td></tr>
+                        }
+                    </tbody></table></div>
+                    @if (ViewModel.Disposals.Count == 0){<p class="empty-state">Nenhum descarte registrado nesta página.</p>}
+                </section>
+            }
+            else if (ViewModel.ActiveSection == "orders" && ViewModel.CanManageOrders)
+            {
+                <section class="panel">
+                    <div class="panel-heading"><div><div class="section-kicker">AUTOMAÇÃO A 80% DE CAPACIDADE</div><h2>Ordens de coleta</h2></div></div>
+                    <div class="table-wrap"><table><thead><tr><th>ORDEM</th><th>PONTO</th><th>SOLICITADA EM (UTC)</th><th>STATUS</th><th>AÇÃO</th></tr></thead><tbody>
+                        @foreach (var order in ViewModel.Orders)
+                        {
+                            <tr><td><strong>#@order.Id</strong></td><td>@order.PontoColeta</td><td>@order.DataSolicitacaoUtc.ToString("dd/MM/yyyy HH:mm")</td><td><span class="badge @(order.Status == "PENDENTE" ? "badge-warning" : order.Status == "CONCLUIDO" ? "badge-green" : "badge-blue")">@order.Status</span></td><td>@if (order.Status != "CONCLUIDO"){<button class="button button-small button-primary" @onclick="() => CompleteOrderAsync(order.Id)" disabled="@ViewModel.IsBusy">Concluir</button>}</td></tr>
+                        }
+                    </tbody></table></div>
+                    @if (ViewModel.Orders.Count == 0){<p class="empty-state">Nenhuma ordem de coleta disponível.</p>}
+                </section>
+            }
+            else if (ViewModel.ActiveSection == "audit" && ViewModel.CanManageOrders)
+            {
+                <section class="panel">
+                    <div class="panel-heading"><div><div class="section-kicker">CONFORMIDADE AMBIENTAL</div><h2>Auditoria de resíduos perigosos</h2></div></div>
+                    <div class="table-wrap"><table><thead><tr><th>REGISTRO</th><th>PONTO</th><th>SETOR</th><th>PESO</th><th>DESCARTADO EM (UTC)</th><th>AUDITADO EM (UTC)</th></tr></thead><tbody>
+                        @foreach (var audit in ViewModel.HazardousAudit)
+                        {
+                            <tr><td><strong>#@audit.RegistroDescarteId</strong></td><td>#@audit.PontoColetaId</td><td>@audit.Setor</td><td>@audit.PesoKg.ToString("N2") kg</td><td>@audit.DataDescarteUtc.ToString("dd/MM/yyyy HH:mm")</td><td>@audit.DataAuditoriaUtc.ToString("dd/MM/yyyy HH:mm")</td></tr>
+                        }
+                    </tbody></table></div>
+                    @if (ViewModel.HazardousAudit.Count == 0){<p class="empty-state">Nenhum descarte perigoso registrado.</p>}
+                </section>
+            }
+            else if (ViewModel.ActiveSection == "catalog" && ViewModel.CanManageCatalog)
+            {
+                <div class="content-grid">
+                    <section class="panel form-panel">
+                        <div class="panel-heading"><div><div class="section-kicker">NOVO LOCAL</div><h2>Cadastrar ponto de coleta</h2></div></div>
+                        <form @onsubmit="CreatePointAsync" @onsubmit:preventDefault>
+                            <div class="form-grid">
+                                <label>Nome<input @bind="ViewModel.NewPointName" maxlength="120" required /></label>
+                                <label>Localização<input @bind="ViewModel.NewPointLocation" maxlength="200" required /></label>
+                                <label>Capacidade (kg)<input type="number" step="0.01" min="0.01" @bind="ViewModel.NewPointCapacityKg" required /></label>
+                            </div>
+                            <button class="button button-primary" type="submit" disabled="@ViewModel.IsBusy">Salvar ponto</button>
+                        </form>
+                    </section>
+                    <section class="panel form-panel">
+                        <div class="panel-heading"><div><div class="section-kicker">NOVO MATERIAL</div><h2>Cadastrar resíduo</h2></div></div>
+                        <form @onsubmit="CreateWasteTypeAsync" @onsubmit:preventDefault>
+                            <div class="form-grid">
+                                <label>Nome<input @bind="ViewModel.NewWasteTypeName" maxlength="80" required /></label>
+                                <label>Classificação<select @bind="ViewModel.NewWasteClassification"><option value="Reciclavel">Reciclável</option><option value="Perigoso">Perigoso</option></select></label>
+                                <label>Fator de carbono evitado (kg CO₂/kg)<input type="number" step="0.0001" min="0" @bind="ViewModel.NewCarbonFactor" required /></label>
+                            </div>
+                            <button class="button button-primary" type="submit" disabled="@ViewModel.IsBusy">Salvar resíduo</button>
+                        </form>
+                    </section>
+                </div>
+            }
+        </section>
+    </main>
+}
+
+@code {
+    private string SectionTitle => ViewModel.ActiveSection switch
+    {
+        "points" => "Pontos de coleta",
+        "disposals" => "Descartes",
+        "orders" => "Ordens de coleta",
+        "audit" => "Auditoria ambiental",
+        "catalog" => "Cadastros",
+        _ => "Visão geral"
+    };
+
+    private async Task LoginAsync()
+    {
+        await ViewModel.LoginCommand.ExecuteAsync(null);
+    }
+
+    private Task LogoutAsync()
+    {
+        ViewModel.LogoutCommand.Execute(null);
+        return Task.CompletedTask;
+    }
+
+    private async Task RefreshAsync()
+    {
+        await ViewModel.RefreshCommand.ExecuteAsync(null);
+    }
+
+    private async Task RegisterDisposalAsync()
+    {
+        await ViewModel.RegisterDisposalCommand.ExecuteAsync(null);
+    }
+
+    private async Task CompleteOrderAsync(int orderId)
+    {
+        await ViewModel.CompleteOrderCommand.ExecuteAsync(orderId);
+    }
+
+    private async Task CreatePointAsync()
+    {
+        await ViewModel.CreatePointCommand.ExecuteAsync(null);
+    }
+
+    private async Task CreateWasteTypeAsync()
+    {
+        await ViewModel.CreateWasteTypeCommand.ExecuteAsync(null);
+    }
+
+    private void SelectSection(string section)
+    {
+        ViewModel.ActiveSection = section;
+    }
+}
